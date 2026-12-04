@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS 桥盘台 (
   名 TEXT NOT NULL,
   所属域 TEXT NOT NULL,
   态 TEXT NOT NULL DEFAULT '开',
-  建时 TEXT NOT NULL
+  建时 TEXT NOT NULL,
+  摘要 TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS 挂缆单 (
   缆号 TEXT PRIMARY KEY,
@@ -48,7 +49,8 @@ CREATE TABLE IF NOT EXISTS 挂缆单 (
   桥号 TEXT NOT NULL,
   域号 TEXT NOT NULL,
   态 TEXT NOT NULL DEFAULT '挂',
-  挂时 TEXT NOT NULL
+  挂时 TEXT NOT NULL,
+  证号 TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS 通断试 (
   试号 TEXT PRIMARY KEY,
@@ -69,13 +71,34 @@ CREATE TABLE IF NOT EXISTS 空桩 (
   说明 TEXT NOT NULL DEFAULT '',
   态 TEXT NOT NULL DEFAULT '空'
 );
+CREATE TABLE IF NOT EXISTS 桥规差分 (
+  差号 TEXT PRIMARY KEY,
+  桥号 TEXT NOT NULL,
+  内容 TEXT NOT NULL,
+  态 TEXT NOT NULL DEFAULT '置',
+  置时 TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS 对拍证 (
+  证号 TEXT PRIMARY KEY,
+  桥号 TEXT NOT NULL,
+  哈希 TEXT NOT NULL,
+  记时 TEXT NOT NULL
+);
 """
     )
+    _加列(c, "桥盘台", "摘要", "TEXT NOT NULL DEFAULT ''")
+    _加列(c, "挂缆单", "证号", "TEXT NOT NULL DEFAULT ''")
+
+
+def _加列(c, 表: str, 列: str, 定义: str) -> None:
+    已有 = [r[1] for r in c.execute(f"PRAGMA table_info({表})").fetchall()]
+    if 列 not in 已有:
+        c.execute(f"ALTER TABLE {表} ADD COLUMN {列} {定义}")
 
 
 def 演示清台(c) -> dict:
     初始化(c)
-    for t in ("拆缆账", "通断试", "挂缆单", "桥盘台", "对端口", "网域袋"):
+    for t in ("对拍证", "桥规差分", "拆缆账", "通断试", "挂缆单", "桥盘台", "对端口", "网域袋"):
         c.execute(f"DELETE FROM {t}")
     ts = 现在()
     c.execute(
@@ -140,7 +163,7 @@ def 演示建桥(c, 域号: str = "域甲") -> dict:
 
 def 挂缆入桥(c, 桥号: str = "", 口名: str = "") -> dict:
     if not 桥号:
-        桥 = c.execute("SELECT * FROM 桥盘台 WHERE 态='开' ORDER BY 建时 DESC LIMIT 1").fetchone()
+        桥 = c.execute("SELECT * FROM 桥盘台 WHERE 态='开' ORDER BY 建时 DESC, rowid DESC LIMIT 1").fetchone()
     else:
         桥 = c.execute("SELECT * FROM 桥盘台 WHERE 桥号=?", (桥号,)).fetchone()
     if not 桥:

@@ -50,4 +50,4 @@ def test_主链成对挂缆忙拆(client):
 
 def test_空桩数量(client):
     rows = client.get("/空桩").json()
-    assert len(rows) >= 22
+    assert len(rows) >= 21

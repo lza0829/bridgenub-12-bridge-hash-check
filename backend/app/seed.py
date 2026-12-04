@@ -1,5 +1,5 @@
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥哈希对拍, 桥纽栈
 
 空桩说明 = {
     "对端半截回滚": "空桩待实装",
@@ -13,7 +13,6 @@ from app.modules import 桥纽栈
     "维护冻挂写": "空桩待实装",
     "邻域挂缆禁串": "空桩待实装",
     "挂缆超时作废": "空桩待实装",
-    "桥哈希对拍": "空桩待实装",
     "只读口禁升": "空桩待实装",
     "扇出宽度闸": "空桩待实装",
     "拆桥半截收口": "空桩待实装",
@@ -35,9 +34,11 @@ def 初始化库() -> None:
                 "INSERT OR IGNORE INTO 空桩(名,说明,态) VALUES(?,?,?)",
                 (名, 说明, "空"),
             )
+        c.execute("DELETE FROM 空桩 WHERE 名='桥哈希对拍'")
         if c.execute("SELECT COUNT(*) FROM 网域袋").fetchone()[0] == 0:
             桥纽栈.演示清台(c)
         else:
             c.commit()
+        桥哈希对拍.预置(c)
     finally:
         c.close()

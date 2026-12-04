@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥哈希对拍, 桥纽栈
 
 api = APIRouter()
 
@@ -20,7 +20,7 @@ def 健康():
 def 总览():
     c = 连接()
     try:
-        return 桥纽栈.总览(c)
+        return 桥哈希对拍.总览(c)
     finally:
         c.close()
 
@@ -85,7 +85,41 @@ def 列拆():
 def 核():
     c = 连接()
     try:
-        return 桥纽栈.桥纽核(c)
+        核 = 桥纽栈.桥纽核(c)
+        桥列, 问题 = 桥哈希对拍.核桥(c)
+        核["问题"] = 核["问题"] + 问题
+        核["核对位"] = "通过" if not 核["问题"] else "漂移"
+        核["桥列"] = 桥列
+        核["子挂数"] = len(桥哈希对拍.子挂读(c))
+        核["总览"] = 桥哈希对拍.总览(c)
+        return 核
+    finally:
+        c.close()
+
+
+@api.get("/对拍证")
+def 列对拍证(桥号: str = ""):
+    c = 连接()
+    try:
+        return 桥哈希对拍.列对拍证(c, 桥号)
+    finally:
+        c.close()
+
+
+@api.get("/桥规差分")
+def 列差分(桥号: str = ""):
+    c = 连接()
+    try:
+        return 桥哈希对拍.列差分(c, 桥号)
+    finally:
+        c.close()
+
+
+@api.get("/子挂读")
+def 子挂读(桥号: str = ""):
+    c = 连接()
+    try:
+        return 桥哈希对拍.子挂读(c, 桥号)
     finally:
         c.close()
 
@@ -94,7 +128,9 @@ def 核():
 def 清台():
     c = 连接()
     try:
-        return 桥纽栈.演示清台(c)
+        桥纽栈.演示清台(c)
+        桥哈希对拍.预置(c)
+        return 桥哈希对拍.总览(c)
     finally:
         c.close()
 
@@ -183,5 +219,79 @@ def 一试(body: 试体):
         return 桥纽栈.通断一试(c, body.源口, body.目标口)
     except 桥纽栈.桥纽异常 as e:
         raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 并桥体(BaseModel):
+    桥号: str = "桥-预置父"
+
+
+@api.post("/差分并桥")
+def 并桥(body: 并桥体):
+    c = 连接()
+    try:
+        return 桥哈希对拍.差分并桥(c, body.桥号)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 子缆体(BaseModel):
+    桥号: str = "桥-预置父"
+    口名: str = ""
+
+
+@api.post("/挂子缆")
+def 挂子缆(body: 子缆体):
+    c = 连接()
+    try:
+        return 桥哈希对拍.挂子缆(c, body.桥号, body.口名)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 预置差分体(BaseModel):
+    桥号: str = "桥-预置父"
+    内容: str = ""
+    差号: str = ""
+
+
+@api.post("/差分预置")
+def 预置差分(body: 预置差分体):
+    c = 连接()
+    try:
+        return 桥哈希对拍.差分预置(c, body.桥号, body.内容, body.差号)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 抽证体(BaseModel):
+    桥号: str = "桥-预置父"
+
+
+@api.post("/抽对拍证")
+def 抽证(body: 抽证体):
+    c = 连接()
+    try:
+        return 桥哈希对拍.抽对拍证(c, body.桥号)
+    finally:
+        c.close()
+
+
+class 清残体(BaseModel):
+    桥号: str = ""
+
+
+@api.post("/合并清残")
+def 清残(body: 清残体):
+    c = 连接()
+    try:
+        return 桥哈希对拍.清残(c, body.桥号)
     finally:
         c.close()
